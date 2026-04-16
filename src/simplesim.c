@@ -1,0 +1,156 @@
+/*Implementation file for simplesim library.*/
+
+#include "simplesim.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+
+CPU cpu;
+
+void initialize_cpu(CPU * cpu){
+    cpu->accumulator = 0;
+    cpu->program_counter = 0;
+    for(int i = 0; i < MAX_MEMORY; i++){
+        cpu->memory[i] = 0;
+    }
+}
+
+
+void load_program(CPU * cpu, char * filename){
+    FILE *file = fopen(filename, "r");
+
+    if (file == NULL) {
+        printf("Error: Could not open file '%s'\n", filename);
+        return;
+    }
+
+    int i = 0;
+    int temp;
+
+    while (i < MAX_MEMORY && fscanf(file, "%d", &temp) == 1) {
+        cpu->memory[i] = temp;
+        i++;
+    }
+
+    fclose(file);
+}
+
+void dump_cpu_state(CPU * cpu){
+    printf("********* CPU STATE *********\n");
+    printf("Accumulator:     %0.4f\n", cpu->accumulator);
+    printf("Program Counter: %d\n", cpu->program_counter);
+    printf("********* MEMORY *********\n");
+    for(int i = 1; i <= MAX_MEMORY; i++){
+        if((i % 10) == 0){
+            printf("%04.0f\n", cpu->memory[i-1]);
+        } else {
+            printf("%04.0f ", cpu->memory[i-1]);
+        }
+    }
+}
+
+void load_demo(CPU * cpu){
+    cpu->memory[0] = 1008;
+    cpu->memory[1] = 1009;
+    cpu->memory[2] = 2008;
+    cpu->memory[3] = 3009;
+    cpu->memory[4] = 2110;
+    cpu->memory[5] = 1110;
+    cpu->memory[6] = 4300;
+}
+
+void run(){
+    initialize_cpu(&cpu);
+    load_program(&cpu, "program.txt");
+    dump_cpu_state(&cpu);
+
+    int keepgoing = TRUE;
+
+    while(keepgoing){
+        int instruction = (int)cpu.memory[cpu.program_counter++];
+
+        int opcode = instruction / 100;
+        int operand = instruction % 100;
+
+        switch(opcode){
+            case READ: {
+                printf("Please enter a number: ");
+                double input = 0;
+                scanf("%lf", &input);
+                cpu.memory[operand] = input;
+                dump_cpu_state(&cpu);
+                break;
+            }
+            
+            case WRITE: {
+                printf("%0.0f\n", cpu.memory[operand]);
+                dump_cpu_state(&cpu);
+                break;
+            }
+
+
+            case LOAD: {
+                cpu.accumulator = cpu.memory[operand];
+                dump_cpu_state(&cpu);
+                break;
+            }
+
+            case STORE: {
+                cpu.memory[operand] = cpu.accumulator;
+                break;
+            }
+
+            case ADD: {
+                cpu.accumulator += cpu.memory[operand];
+                break;
+            }
+
+            case SUB: {
+                cpu.accumulator -= cpu.memory[operand];
+                break;
+            }
+
+            case MUL: {
+                cpu.accumulator *= cpu.memory[operand];
+                break;
+            }
+
+            case DIV: {
+                cpu.accumulator /= cpu.memory[operand];
+                break;
+            }
+
+            case JMP: {
+                cpu.program_counter = cpu.memory[operand];
+                break;
+            }
+
+            case JMPZ: {
+                if (cpu.accumulator == 0){
+                    cpu.program_counter = cpu.memory[operand];
+                } 
+                break;
+            }
+
+            case JMPN: {
+                if (cpu.accumulator < 0){
+                    cpu.program_counter = cpu.memory[operand];
+                }
+                break;
+            }
+
+            case HALT:{
+                keepgoing = FALSE;
+                break;
+            }
+            default:{
+                keepgoing = FALSE;
+            }
+        }
+    } // end while
+
+    dump_cpu_state(&cpu);
+
+
+
+}
